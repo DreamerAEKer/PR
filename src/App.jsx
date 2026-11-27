@@ -2183,38 +2183,45 @@ const DataEntry = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '9px 12px',
+                    padding: '8px 12px',
                     transition: 'all 0.2s'
                   }}
                   onClick={() => setShowMeterInputs(true)}
-                  title="คลิกเพื่อเปิดช่องกรอกยอดคงเหลือ (แถวบน) และยอดสะสม (แถวล่าง)"
                 >
-                  <span>📟 กรอกยอดคงเหลือ (แถวบน) / ยอดสะสม (แถวล่าง) <small style={{ opacity: 0.75 }}>(กางอัตโนมัติช่วงสัปดาห์สุดท้ายของเดือน)</small></span>
-                  <ChevronDown size={15} />
+                  <span>ยอดคงเหลือ (แถวบน) / ยอดสะสม (แถวล่าง)</span>
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    background: 'rgba(37, 99, 235, 0.1)',
+                    border: '1px solid rgba(37, 99, 235, 0.25)',
+                    color: 'var(--primary)',
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                    fontSize: '0.76rem',
+                    fontWeight: 600
+                  }}>
+                    <ChevronDown size={14} /> ขยาย
+                  </span>
                 </button>
               ) : (
-                <div className="fade-in" style={{ background: 'rgba(37, 99, 235, 0.04)', padding: '0.75rem 0.9rem', borderRadius: '10px', border: '1px solid rgba(37, 99, 235, 0.25)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
-                    <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span>📟 ยอดเครื่องประทับ (แถวบน / แถวล่าง)</span>
-                      {isEndOfMonthMeterPeriod(selectedDay) && (
-                        <span style={{ fontSize: '0.72rem', background: 'rgba(37, 99, 235, 0.14)', color: '#1d4ed8', padding: '2px 7px', borderRadius: '12px', fontWeight: 600 }}>
-                          ช่วงปลายเดือน (กางอัตโนมัติ)
-                        </span>
-                      )}
+                <div className="fade-in" style={{ background: 'rgba(37, 99, 235, 0.04)', padding: '0.7rem 0.9rem', borderRadius: '10px', border: '1px solid rgba(37, 99, 235, 0.25)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                    <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary)' }}>
+                      ยอดคงเหลือ (แถวบน) / ยอดสะสม (แถวล่าง)
                     </span>
                     <button
                       type="button"
                       style={{
-                        background: 'rgba(239, 68, 68, 0.12)',
-                        border: '1px solid rgba(239, 68, 68, 0.3)',
-                        color: '#ef4444',
+                        background: 'rgba(37, 99, 235, 0.1)',
+                        border: '1px solid rgba(37, 99, 235, 0.25)',
+                        color: 'var(--primary)',
                         fontSize: '0.76rem',
                         fontWeight: 600,
                         cursor: 'pointer',
-                        padding: '3px 9px',
+                        padding: '3px 10px',
                         borderRadius: '6px',
-                        display: 'flex',
+                        display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px'
                       }}
@@ -2222,9 +2229,8 @@ const DataEntry = () => {
                         setShowMeterInputs(false);
                         setFormData(prev => ({ ...prev, machineRemaining: '', machineMixed: '' }));
                       }}
-                      title="พับเก็บช่องนี้และล้างตัวเลขที่เผลอพิมพ์"
                     >
-                      <X size={13} /> ย่อเก็บ / ไม่กรอกยอดเครื่อง
+                      <ChevronUp size={14} /> ย่อ
                     </button>
                   </div>
                   <div className="form-row" style={{ marginBottom: 0 }}>
@@ -4717,7 +4723,7 @@ const Navigation = ({ view, setView }) => {
         </div>
 
         <div className="nav-footer" style={{ padding: '0.6rem 1rem', fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Version 1.5.7
+          Version 1.5.8
         </div>
       </div>
     </nav>
