@@ -1172,13 +1172,29 @@ const DataEntry = () => {
   const [billDeducted, setBillDeducted] = useState(0);
   const [showBillSplitter, setShowBillSplitter] = useState(true);
   const [showManualTopUp, setShowManualTopUp] = useState(false);
+  const [showMeterInputs, setShowMeterInputs] = useState(false);
+  const forceOpenMeterRef = React.useRef(false);
 
   // Rolling 10-item Re-Check & Quick Edit state
   const [showTrashList, setShowTrashList] = useState(false);
   const [quickEditModal, setQuickEditModal] = useState({ isOpen: false, record: null, form: {} });
 
+  const isEndOfMonthMeterPeriod = (dateStr) => {
+    if (!dateStr) return false;
+    const parts = String(dateStr).split('-');
+    if (parts.length !== 3) return false;
+    const year = Number(parts[0]);
+    const month = Number(parts[1]);
+    const day = Number(parts[2]);
+    if (!year || !month || !day) return false;
+    const daysInMonth = new Date(year, month, 0).getDate();
+    return day >= 24 || day >= daysInMonth - 6;
+  };
+
   useEffect(() => {
     if (navigationTarget) {
+      forceOpenMeterRef.current = true;
+      setShowMeterInputs(true);
       if (navigationTarget.companyId) {
         setSelectedCompany(navigationTarget.companyId);
       }
@@ -1208,6 +1224,20 @@ const DataEntry = () => {
       r.companyId === selectedCompany && 
       (r.machineRemaining !== null || r.machineAccumulated !== null || r.topUpAmount > 0)
     );
+
+    const hasSavedMeter = Boolean(
+      existing && (
+        (existing.machineRemaining !== null && existing.machineRemaining !== undefined) ||
+        (existing.machineAccumulated !== null && existing.machineAccumulated !== undefined)
+      )
+    );
+
+    if (forceOpenMeterRef.current) {
+      forceOpenMeterRef.current = false;
+      setShowMeterInputs(true);
+    } else {
+      setShowMeterInputs(hasSavedMeter || isEndOfMonthMeterPeriod(selectedDay));
+    }
 
     if (existing) {
       setFormData(prev => ({
@@ -1737,6 +1767,7 @@ const DataEntry = () => {
 
   const handleAutoFillExpected = () => {
     if (validation.expectedRem !== null) {
+      setShowMeterInputs(true);
       const topUpVal = Number(formData.topUpAmount) || 0;
       setFormData(prev => ({
         ...prev,
@@ -2136,40 +2167,103 @@ const DataEntry = () => {
                 </div>
               </div>
             )}
-            <div className="form-row">
-              <div className="form-group">
-                <label>ยอดคงเหลือ (แถวบน)</label>
-                <input 
-                  type="number" 
-                  value={formData.machineRemaining} 
-                  onChange={e => setFormData({...formData, machineRemaining: e.target.value})}
-                  placeholder="0.00"
-                  className={!validation.remValid ? 'input-error' : ''}
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      refMachineMixed.current?.focus();
-                      refMachineMixed.current?.select();
-                    }
+            {/* Smart Collapsible Machine Meter Inputs (Auto-opens on Day >= 24 / Last Week of Month or when readings exist) */}
+            <div style={{ marginTop: '0.35rem', marginBottom: '0.5rem' }}>
+              {!showMeterInputs ? (
+                <button
+                  type="button"
+                  style={{
+                    width: '100%',
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px dashed var(--glass-border)',
+                    borderRadius: '8px',
+                    color: 'var(--text-muted)',
+                    fontSize: '0.84rem',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '9px 12px',
+                    transition: 'all 0.2s'
                   }}
-                />
-              </div>
-              <div className="form-group">
-                <label>ยอดสะสม (แถวล่าง)</label>
-                <input 
-                  ref={refMachineMixed}
-                  type="number" 
-                  value={formData.machineMixed} 
-                  onChange={e => setFormData({...formData, machineMixed: e.target.value})}
-                  placeholder="0.00"
-                  onKeyDown={e => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      saveRecord();
-                    }
-                  }}
-                />
-              </div>
+                  onClick={() => setShowMeterInputs(true)}
+                  title="คลิกเพื่อเปิดช่องกรอกยอดคงเหลือ (แถวบน) และยอดสะสม (แถวล่าง)"
+                >
+                  <span>📟 กรอกยอดคงเหลือ (แถวบน) / ยอดสะสม (แถวล่าง) <small style={{ opacity: 0.75 }}>(กางอัตโนมัติช่วงสัปดาห์สุดท้ายของเดือน)</small></span>
+                  <ChevronDown size={15} />
+                </button>
+              ) : (
+                <div className="fade-in" style={{ background: 'rgba(37, 99, 235, 0.04)', padding: '0.75rem 0.9rem', borderRadius: '10px', border: '1px solid rgba(37, 99, 235, 0.25)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span>📟 ยอดเครื่องประทับ (แถวบน / แถวล่าง)</span>
+                      {isEndOfMonthMeterPeriod(selectedDay) && (
+                        <span style={{ fontSize: '0.72rem', background: 'rgba(37, 99, 235, 0.14)', color: '#1d4ed8', padding: '2px 7px', borderRadius: '12px', fontWeight: 600 }}>
+                          ช่วงปลายเดือน (กางอัตโนมัติ)
+                        </span>
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      style={{
+                        background: 'rgba(239, 68, 68, 0.12)',
+                        border: '1px solid rgba(239, 68, 68, 0.3)',
+                        color: '#ef4444',
+                        fontSize: '0.76rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        padding: '3px 9px',
+                        borderRadius: '6px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                      onClick={() => {
+                        setShowMeterInputs(false);
+                        setFormData(prev => ({ ...prev, machineRemaining: '', machineMixed: '' }));
+                      }}
+                      title="พับเก็บช่องนี้และล้างตัวเลขที่เผลอพิมพ์"
+                    >
+                      <X size={13} /> ย่อเก็บ / ไม่กรอกยอดเครื่อง
+                    </button>
+                  </div>
+                  <div className="form-row" style={{ marginBottom: 0 }}>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label>ยอดคงเหลือ (แถวบน)</label>
+                      <input 
+                        type="number" 
+                        value={formData.machineRemaining} 
+                        onChange={e => setFormData({...formData, machineRemaining: e.target.value})}
+                        placeholder="0.00"
+                        className={!validation.remValid ? 'input-error' : ''}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            refMachineMixed.current?.focus();
+                            refMachineMixed.current?.select();
+                          }
+                        }}
+                      />
+                    </div>
+                    <div className="form-group" style={{ marginBottom: 0 }}>
+                      <label>ยอดสะสม (แถวล่าง)</label>
+                      <input 
+                        ref={refMachineMixed}
+                        type="number" 
+                        value={formData.machineMixed} 
+                        onChange={e => setFormData({...formData, machineMixed: e.target.value})}
+                        placeholder="0.00"
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            saveRecord();
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Optional Separate Top-Up Toggle */}
@@ -4623,7 +4717,7 @@ const Navigation = ({ view, setView }) => {
         </div>
 
         <div className="nav-footer" style={{ padding: '0.6rem 1rem', fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Version 1.5.6
+          Version 1.5.7
         </div>
       </div>
     </nav>
